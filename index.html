@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>RC Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --bg:       #080c10;
+    --panel:    #0d1117;
+    --border:   #1a2a1a;
+    --green:    #00ff88;
+    --green2:   #00cc66;
+    --red:      #ff3344;
+    --yellow:   #ffcc00;
+    --dim:      #1e3a2a;
+    --txt:      #c8ffd4;
+    --txtsub:   #4a7a5a;
+    --glow:     0 0 12px #00ff8888, 0 0 30px #00ff8833;
+    --glow-btn: 0 0 8px #00ff8866;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--txt);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, #0a1a0f 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, #0a1a0f 40px);
+    background-size: 40px 40px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    width: 100%;
+    padding: 14px 20px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: #0a0f0a;
+  }
+  header h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: clamp(13px, 4vw, 20px);
+    letter-spacing: 3px;
+    color: var(--green);
+    text-shadow: var(--glow);
+  }
+  .status-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--red);
+    box-shadow: 0 0 8px var(--red);
+    transition: all 0.4s;
+    flex-shrink: 0;
+  }
+  .status-dot.on { background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .status-label {
+    font-size: 11px;
+    color: var(--txtsub);
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  /* ── TELEMETRY BAR ── */
+  .tele {
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--txtsub);
+    letter-spacing: 1px;
+    background: #090d09;
+  }
+  .tele span { color: var(--green); font-size: 13px; }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 480px;
+    padding: 16px 12px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* ── DIRECTION DISPLAY ── */
+  .dir-display {
+    text-align: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(16px, 6vw, 26px);
+    font-weight: 700;
+    letter-spacing: 6px;
+    color: var(--green);
+    text-shadow: var(--glow);
+    padding: 10px 0 4px;
+    min-height: 42px;
+    transition: all 0.15s;
+  }
+
+  /* ── D-PAD ── */
+  .dpad {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows:  1fr 1fr 1fr;
+    gap: 6px;
+    width: min(280px, 80vw);
+    height: min(280px, 80vw);
+    margin: 0 auto;
+  }
+  .btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(20px, 6vw, 32px);
+    color: var(--txtsub);
+    user-select: none;
+    transition: background 0.1s, color 0.1s, box-shadow 0.1s, border-color 0.1s;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  .btn:active, .btn.pressed {
+    background: var(--dim);
+    color: var(--green);
+    border-color: var(--green2);
+    box-shadow: var(--glow-btn);
+  }
+  .btn.center {
+    background: #0d1a0d;
+    border-color: var(--border);
+    font-size: clamp(11px, 3vw, 14px);
+    letter-spacing: 1px;
+    color: var(--txtsub);
+  }
+  .btn.center.active-stop {
+    border-color: var(--red);
+    color: var(--red);
+    background: #1a0808;
+    box-shadow: 0 0 8px #ff334466;
+  }
+  .btn.empty { background: transparent; border: none; pointer-events: none; }
+
+  /* ── SPEED CONTROL ── */
+  .speed-section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .speed-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    font-size: 11px;
+    color: var(--txtsub);
+    letter-spacing: 2px;
+  }
+  .speed-label strong {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    color: var(--green);
+    text-shadow: var(--glow);
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--border);
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: var(--glow);
+    cursor: pointer;
+  }
+  .speed-pips {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 10px;
+    color: var(--txtsub);
+  }
+
+  /* ── MOTOR BARS ── */
+  .motor-bars {
+    display: flex;
+    gap: 10px;
+  }
+  .motor-bar {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .motor-bar label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--txtsub);
+    margin-bottom: 8px;
+  }
+  .bar-track {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--green2), var(--green));
+    border-radius: 4px;
+    transition: width 0.15s;
+    box-shadow: 0 0 6px var(--green2);
+  }
+  .bar-pct {
+    font-size: 12px;
+    color: var(--green);
+    margin-top: 5px;
+    font-family: 'Orbitron', sans-serif;
+  }
+
+  /* ── KEYBOARD HINT ── */
+  .hint {
+    text-align: center;
+    font-size: 10px;
+    color: var(--txtsub);
+    letter-spacing: 2px;
+    opacity: 0.6;
+  }
+  .hint kbd {
+    background: var(--dim);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--txt);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>▶ RC DASHBOARD</h1>
+  <span class="status-label">
+    <span id="statusDot" class="status-dot"></span>
+    <span id="statusTxt">OFFLINE</span>
+  </span>
+</header>
+
+<div class="tele">
+  <div>PING <span id="pingVal">—</span> ms</div>
+  <div>CMD <span id="cmdVal">IDLE</span></div>
+  <div>SPD <span id="spdVal">0</span>%</div>
+</div>
+
+<main>
+
+  <div class="dir-display" id="dirDisplay">— STANDBY —</div>
+
+  <!-- D-PAD -->
+  <div class="dpad">
+    <div class="btn empty"></div>
+    <div class="btn" id="btnFwd"   data-cmd="F" ontouchstart="press(this)" ontouchend="release()" onmousedown="press(this)" onmouseup="release()">▲</div>
+    <div class="btn empty"></div>
+
+    <div class="btn" id="btnLeft"  data-cmd="L" ontouchstart="press(this)" ontouchend="release()" onmousedown="press(this)" onmouseup="release()">◀</div>
+    <div class="btn center" id="btnStop" data-cmd="S" ontouchstart="press(this)" ontouchend="release()" onmousedown="press(this)" onmouseup="release()">STOP</div>
+    <div class="btn" id="btnRight" data-cmd="R" ontouchstart="press(this)" ontouchend="release()" onmousedown="press(this)" onmouseup="release()">▶</div>
+
+    <div class="btn empty"></div>
+    <div class="btn" id="btnBwd"   data-cmd="B" ontouchstart="press(this)" ontouchend="release()" onmousedown="press(this)" onmouseup="release()">▼</div>
+    <div class="btn empty"></div>
+  </div>
+
+  <!-- SPEED -->
+  <div class="speed-section">
+    <div class="speed-label">
+      <span>THROTTLE</span>
+      <strong id="speedPct">70%</strong>
+    </div>
+    <input type="range" id="speedSlider" min="0" max="255" value="180" oninput="updateSpeed(this.value)">
+    <div class="speed-pips"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+  </div>
+
+  <!-- MOTOR BARS -->
+  <div class="motor-bars">
+    <div class="motor-bar">
+      <label>LEFT MOTOR</label>
+      <div class="bar-track"><div class="bar-fill" id="barLeft"></div></div>
+      <div class="bar-pct" id="barLeftPct">0%</div>
+    </div>
+    <div class="motor-bar">
+      <label>RIGHT MOTOR</label>
+      <div class="bar-track"><div class="bar-fill" id="barRight"></div></div>
+      <div class="bar-pct" id="barRightPct">0%</div>
+    </div>
+  </div>
+
+  <div class="hint">
+    <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> &nbsp;|&nbsp; <kbd>↑</kbd> <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd> &nbsp;keyboard supported
+  </div>
+
+</main>
+
+<script>
+  var ws;
+  var currentCmd = 'S';
+  var currentSpeed = 180;
+  var pingStart = 0;
+  var pingInterval;
+
+  // ── Labels for each command ──
+  const LABELS = { F:'▲ FORWARD', B:'▼ REVERSE', L:'◀ LEFT', R:'▶ RIGHT', S:'■ STOP' };
+  const MOTOR_STATE = {
+    F:{ l:1, r:1 }, B:{ l:1, r:1 },
+    L:{ l:0, r:1 }, R:{ l:1, r:0 },
+    S:{ l:0, r:0 }
+  };
+
+  function connect() {
+    ws = new WebSocket('ws://' + location.hostname + ':81/');
+    ws.onopen  = function() { setStatus(true);  pingLoop(); };
+    ws.onclose = function() { setStatus(false); clearInterval(pingInterval); setTimeout(connect, 2000); };
+    ws.onmessage = function(e) {
+      if (e.data.startsWith('PONG')) {
+        document.getElementById('pingVal').textContent = Date.now() - pingStart;
+      }
+    };
+  }
+
+  function pingLoop() {
+    pingInterval = setInterval(function() {
+      if (ws.readyState === 1) { pingStart = Date.now(); ws.send('PING'); }
+    }, 1000);
+  }
+
+  function setStatus(on) {
+    document.getElementById('statusDot').className = 'status-dot' + (on ? ' on' : '');
+    document.getElementById('statusTxt').textContent = on ? 'CONNECTED' : 'OFFLINE';
+    if (!on) document.getElementById('pingVal').textContent = '—';
+  }
+
+  function sendCmd(cmd) {
+    currentCmd = cmd;
+    if (ws && ws.readyState === 1) ws.send(cmd);
+    // Update UI
+    document.getElementById('dirDisplay').textContent = LABELS[cmd] || '';
+    document.getElementById('cmdVal').textContent = cmd;
+    // Highlight stop button
+    document.getElementById('btnStop').classList.toggle('active-stop', cmd === 'S');
+    // Motor bars
+    var ms = MOTOR_STATE[cmd] || {l:0,r:0};
+    var pct = Math.round(currentSpeed / 255 * 100);
+    var lp = ms.l ? pct : 0, rp = ms.r ? pct : 0;
+    document.getElementById('barLeft').style.width  = lp + '%';
+    document.getElementById('barRight').style.width = rp + '%';
+    document.getElementById('barLeftPct').textContent  = lp + '%';
+    document.getElementById('barRightPct').textContent = rp + '%';
+  }
+
+  function press(el) {
+    // Clear all pressed states
+    document.querySelectorAll('.btn').forEach(b => b.classList.remove('pressed'));
+    el.classList.add('pressed');
+    sendCmd(el.dataset.cmd);
+  }
+
+  function release() {
+    document.querySelectorAll('.btn').forEach(b => b.classList.remove('pressed'));
+    sendCmd('S');
+  }
+
+  function updateSpeed(val) {
+    currentSpeed = parseInt(val);
+    var pct = Math.round(currentSpeed / 255 * 100);
+    document.getElementById('speedPct').textContent = pct + '%';
+    document.getElementById('spdVal').textContent   = pct;
+    if (ws && ws.readyState === 1) ws.send('P' + currentSpeed);
+  }
+
+  // ── Keyboard ──
+  var keyMap = { ArrowUp:'F', w:'F', ArrowDown:'B', s:'B', ArrowLeft:'L', a:'L', ArrowRight:'R', d:'R' };
+  var keysHeld = {};
+  document.addEventListener('keydown', function(e) {
+    if (keysHeld[e.key]) return;
+    keysHeld[e.key] = true;
+    var cmd = keyMap[e.key];
+    if (cmd) { e.preventDefault(); var id = {F:'btnFwd',B:'btnBwd',L:'btnLeft',R:'btnRight'}[cmd]; if(id) press(document.getElementById(id)); }
+  });
+  document.addEventListener('keyup', function(e) {
+    keysHeld[e.key] = false;
+    if (keyMap[e.key]) release();
+  });
+
+  connect();
+  sendCmd('S');
+</script>
+</body>
+</html>
